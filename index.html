@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>해빗 트래커 PRO</title>
+    <style>
+        :root {
+            --bg-color: #f5f7fa;
+            --primary-color: #007bff;
+            --success-color: #28a745;
+            --cancel-color: #383838;
+            --empty-box: #ebedf0;
+        }
+
+        body { font-family: 'Pretendard', sans-serif; background-color: var(--bg-color); margin: 0; display: flex; justify-content: center; }
+
+        .container { 
+            width: 100%; min-width: 375px; max-width: 500px; min-height: 100vh;
+            background: white; padding: 20px; box-sizing: border-box;
+            display: flex; flex-direction: column; box-shadow: 0 0 20px rgba(0,0,0,0.05);
+            position: relative;
+        }
+
+        h1 { font-size: 1.4rem; color: #1c1e21; margin-bottom: 20px; }
+        .page { display: none; width: 100%; }
+        .page.active { display: block; }
+
+        /* 리스트 스타일 */
+        .habit-card { 
+            display: flex; justify-content: space-between; align-items: center; 
+            padding: 18px 15px; background: #fff; border: 1px solid #eee;
+            border-radius: 12px; margin-bottom: 12px; position: relative;
+        }
+        .habit-info { flex: 1; cursor: pointer; }
+        .habit-name { font-weight: 600; font-size: 1.1rem; display: block; margin-bottom: 4px; }
+        .habit-status { font-size: 0.8rem; color: #888; display: block; }
+
+        /* 더보기 버튼 */
+        .more-btn { background: none; border: none; font-size: 1.2rem; cursor: pointer; padding: 10px; color: #ccc; }
+        .menu-dropdown { 
+            position: absolute; right: 15px; top: 50px; background: white; 
+            border: 1px solid #eee; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            z-index: 10; display: none;
+        }
+        .menu-dropdown.show { display: block; }
+        .menu-item { padding: 10px 20px; font-size: 0.9rem; cursor: pointer; white-space: nowrap; }
+        .menu-item.delete { color: var(--cancel-color); }
+
+        /* 공통 버튼 */
+        .complete-btn { 
+            border: none; padding: 10px 15px; border-radius: 8px; 
+            font-weight: bold; cursor: pointer; min-width: 70px;
+        }
+        .btn-status-off { background-color: var(--primary-color); color: white; }
+        .btn-status-on { background-color: var(--cancel-color); color: white; }
+
+        /* 상세 페이지 디자인 */
+        .detail-header { text-align: center; margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 15px; }
+        .date-info-box { background: #f8f9fa; padding: 15px; border-radius: 10px; margin: 15px 0; font-size: 0.9rem; line-height: 1.6; }
+        .selected-date { color: var(--primary-color); font-weight: bold; font-size: 1.1rem; display: block; }
+
+        /* 365 잔디 그리드 */
+        .grid-wrapper { display: flex; justify-content: center; width: 100%; margin-bottom: 20px; }
+        .grid-container { display: grid; grid-template-columns: repeat(15, 1fr); gap: 4px; }
+        .day-box { width: 18px; height: 18px; background-color: var(--empty-box); border-radius: 2px; cursor: pointer; border: 1px solid transparent; }
+        .day-box.completed { background-color: var(--success-color); }
+        .day-box.today { border: 2px solid #ff4757; }
+        .day-box.selected { border: 2px solid var(--primary-color); transform: scale(1.1); }
+
+        /* 폼 스타일 */
+        .input-group { display: flex; flex-direction: column; gap: 15px; margin-top: 30px; }
+        input { padding: 15px; border: 1px solid #ddd; border-radius: 10px; font-size: 1rem; }
+        .save-btn { background-color: var(--primary-color); color: white; border: none; padding: 15px; border-radius: 10px; font-weight: bold; }
+
+        .add-nav-btn { 
+            position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+            background: var(--primary-color); color: white; border: none; 
+            padding: 15px 30px; border-radius: 30px; font-weight: bold; 
+            box-shadow: 0 5px 15px rgba(0,123,255,0.3); z-index: 100;
+        }
+        .back-btn { background: none; border: none; color: var(--primary-color); cursor: pointer; margin-bottom: 15px; }
+    </style>
+</head>
+<body onclick="closeAllMenus()">
+
+    <div class="container">
+        <div id="listPage" class="page active">
+            <h1>나의 습관들</h1>
+            <div id="habitList"></div>
+            <button class="add-nav-btn" onclick="openAddPage()">+ 새 습관 만들기</button>
+        </div>
+
+        <div id="addPage" class="page">
+            <button class="back-btn" onclick="showPage('listPage')">← 취소</button>
+            <h1 id="formTitle">새로운 습관</h1>
+            <div class="input-group">
+                <input type="text" id="habitInput" placeholder="예: 매일 물 2L 마시기">
+                <button class="save-btn" onclick="saveHabit()">저장하기</button>
+            </div>
+        </div>
+
+        <div id="detailPage" class="page">
+            <button class="back-btn" onclick="showPage('listPage')">← 리스트로 돌아가기</button>
+            <div class="detail-header">
+                <h1 id="detailTitle">습관 이름</h1>
+                <p id="todayDateInfo" style="color: #888; font-size: 0.8rem;"></p>
+            </div>
+
+            <div class="grid-wrapper">
+                <div class="grid-container" id="detailGrid"></div>
+            </div>
+
+            <div class="date-info-box">
+                <span id="selectedDateLabel" class="selected-date">날짜를 선택해주세요</span>
+                <p id="selectedStatusText" style="margin: 5px 0 10px 0; color: #555;">칸을 클릭하여 기록을 수정할 수 있습니다.</p>
+                <div style="text-align: center;">
+                    <button id="detailActionBtn" class="complete-btn" style="width: 100%; display: none;">완료하기</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let habits = JSON.parse(localStorage.getItem('habits')) || [];
+        let currentEditIndex = null;
+        let currentViewIndex = null;
+        let selectedDayIndex = null;
+
+        const now = new Date();
+        const year = now.getFullYear();
+
+        // 날짜 관련 헬퍼 함수
+        function getDayOfYear(date = new Date()) {
+            const start = new Date(date.getFullYear(), 0, 0);
+            return Math.floor((date - start) / (1000 * 60 * 60 * 24)) - 1;
+        }
+        const todayIndex = getDayOfYear();
+
+        function indexToDate(index) {
+            const date = new Date(year, 0, 1);
+            date.setDate(date.getDate() + index);
+            return `${date.getFullYear()}년 ${date.getMonth() + 1}월 ${date.getDate()}일`;
+        }
+
+        // 페이지 관리
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            const addBtn = document.querySelector('.add-nav-btn');
+            if(addBtn) addBtn.style.display = (pageId === 'listPage') ? 'block' : 'none';
+        }
+
+        // 습관 관리
+        function openAddPage() { currentEditIndex = null; document.getElementById('formTitle').innerText = "새로운 습관"; document.getElementById('habitInput').value = ""; showPage('addPage'); }
+        function openEditPage(index) { currentEditIndex = index; document.getElementById('formTitle').innerText = "이름 수정"; document.getElementById('habitInput').value = habits[index].name; showPage('addPage'); }
+        
+        function saveHabit() {
+            const name = document.getElementById('habitInput').value;
+            if (!name) return;
+            if (currentEditIndex !== null) habits[currentEditIndex].name = name;
+            else habits.push({ name: name, completedDates: [] });
+            saveAndRender();
+            showPage('listPage');
+        }
+
+        function deleteHabit(index) { if (confirm("정말 삭제할까요?")) { habits.splice(index, 1); saveAndRender(); } }
+
+        function toggleDateStatus(habitIndex, dateIndex) {
+            const dates = habits[habitIndex].completedDates;
+            const pos = dates.indexOf(dateIndex);
+            if (pos === -1) dates.push(dateIndex);
+            else dates.splice(pos, 1);
+            saveAndRender();
+            if (document.getElementById('detailPage').classList.contains('active')) {
+                openDetail(habitIndex, dateIndex); // 상세페이지 유지
+            }
+        }
+
+        // 상세 페이지 열기
+        function openDetail(index, focusIndex = todayIndex) {
+            currentViewIndex = index;
+            selectedDayIndex = focusIndex;
+            const habit = habits[index];
+            
+            document.getElementById('detailTitle').innerText = habit.name;
+            document.getElementById('todayDateInfo').innerText = `오늘: ${indexToDate(todayIndex)}`;
+            
+            const grid = document.getElementById('detailGrid');
+            grid.innerHTML = '';
+            for (let i = 0; i < 365; i++) {
+                const box = document.createElement('div');
+                box.className = 'day-box' + (habit.completedDates.includes(i) ? ' completed' : '') + (i === todayIndex ? ' today' : '') + (i === selectedDayIndex ? ' selected' : '');
+                box.onclick = () => openDetail(index, i);
+                grid.appendChild(box);
+            }
+
+            // 하단 선택 정보 업데이트
+            const isDone = habit.completedDates.includes(selectedDayIndex);
+            document.getElementById('selectedDateLabel').innerText = indexToDate(selectedDayIndex);
+            document.getElementById('selectedStatusText').innerText = isDone ? "이 날은 완료했습니다!" : "아직 기록이 없는 날입니다.";
+            
+            const actionBtn = document.getElementById('detailActionBtn');
+            actionBtn.style.display = 'block';
+            actionBtn.innerText = isDone ? "취소하기" : "완료하기";
+            actionBtn.className = `complete-btn ${isDone ? 'btn-status-on' : 'btn-status-off'}`;
+            actionBtn.onclick = () => toggleDateStatus(index, selectedDayIndex);
+
+            showPage('detailPage');
+        }
+
+        // 리스트 렌더링
+        function renderList() {
+            const listDiv = document.getElementById('habitList');
+            listDiv.innerHTML = habits.length === 0 ? '<p style="color:#999; text-align:center; margin-top:50px;">습관을 추가해보세요!</p>' : '';
+            
+            habits.forEach((habit, index) => {
+                const isDoneToday = habit.completedDates.includes(todayIndex);
+                const card = document.createElement('div');
+                card.className = 'habit-card';
+                card.innerHTML = `
+                    <div class="habit-info" onclick="openDetail(${index})">
+                        <span class="habit-name">${habit.name}</span>
+                        <span class="habit-status">누적 ${habit.completedDates.length}회 완료</span>
+                    </div>
+                    <button class="complete-btn ${isDoneToday ? 'btn-status-on' : 'btn-status-off'}" onclick="toggleDateStatus(${index}, ${todayIndex}); event.stopPropagation();">
+                        ${isDoneToday ? '취소' : '완료'}
+                    </button>
+                    <button class="more-btn" onclick="toggleMenu(event, ${index})">⋮</button>
+                    <div class="menu-dropdown" id="menu-${index}">
+                        <div class="menu-item" onclick="openEditPage(${index})">이름 수정</div>
+                        <div class="menu-item delete" onclick="deleteHabit(${index})">삭제</div>
+                    </div>
+                `;
+                listDiv.appendChild(card);
+            });
+        }
+
+        function toggleMenu(e, index) { e.stopPropagation(); closeAllMenus(); document.getElementById(`menu-${index}`).classList.toggle('show'); }
+        function closeAllMenus() { document.querySelectorAll('.menu-dropdown').forEach(m => m.classList.remove('show')); }
+        function saveAndRender() { localStorage.setItem('habits', JSON.stringify(habits)); renderList(); }
+
+        renderList();
+    </script>
+</body>
+</html>
