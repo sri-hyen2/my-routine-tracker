@@ -86,16 +86,16 @@
 
     <div class="container">
         <div id="listPage" class="page active">
-            <h1>나의 습관들</h1>
+            <h1>루틴 트래커</h1>
             <div id="habitList"></div>
-            <button class="add-nav-btn" onclick="openAddPage()">+ 새 습관 만들기</button>
+            <button class="add-nav-btn" onclick="openAddPage()">+ 새 루틴 만들기</button>
         </div>
 
         <div id="addPage" class="page">
             <button class="back-btn" onclick="showPage('listPage')">← 취소</button>
-            <h1 id="formTitle">새로운 습관</h1>
+            <h1 id="formTitle">새로운 루틴</h1>
             <div class="input-group">
-                <input type="text" id="habitInput" placeholder="예: 매일 물 2L 마시기">
+                <input type="text" id="habitInput" placeholder="예: 화분에 물주기">
                 <button class="save-btn" onclick="saveHabit()">저장하기</button>
             </div>
         </div>
